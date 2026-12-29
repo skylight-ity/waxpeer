@@ -38,6 +38,7 @@ if (!tokenUpd?.success) //most likely you need to refresh access token and try a
 const TS = new TradeWebsocket(STEAM_API, STEAM_ID, TRADELINK, WAX_API, ACCESS_TOKEN); //auto connect after init. At least one of [STEAM_API, WAX_API, ACCESS_TOKEN] is required!
 // const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, WAX_API); //example with waxApi to be able sell from limited account BUT not Rust game
 // const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, null, ACCESS_TOKEN); //example with waxApi to be able sell from limited account BUT not Rust game
+// const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, WAX_API, async () => getFreshAccessToken()); //the function is called before every connection. Use it for long-running bots: a Steam access token lives about 24 hours, and the server disconnects a bot whose token has expired
 
 TS.disconnectWss(); //disconnect
 TS.connectWss(); //connect
