@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import WebSocket from 'ws';
+import { TradeReply } from '../types/sockets';
 
 const { version } = require('../../package.json');
 
@@ -7,6 +8,8 @@ const { version } = require('../../package.json');
 const MAX_RECONNECT_DELAY = 30e3;
 // A socket the server closes right after auth also counts as opened, so opening alone must not reset the wait.
 const STABLE_CONNECTION = 60e3;
+// The server pings every 10 seconds, so a minute without a frame means the connection is dead even if no close came.
+const SILENCE_TIMEOUT = 60e3;
 
 export type AccessToken = string | (() => string | Promise<string>);
 
@@ -80,11 +83,14 @@ export class TradeWebsocket extends EventEmitter {
     }
     if (attempt !== this.w.attempt) return;
     let openedAt = 0;
-    this.w.ws = new WebSocket(this.url);
+    const ws = new WebSocket(this.url);
+    this.w.ws = ws;
+    const silence = setTimeout(() => ws.terminate(), SILENCE_TIMEOUT);
     this.w.ws.on('error', (e) => {
       console.log('TradeWebsocket error', e);
     });
     this.w.ws.on('close', (e) => {
+      clearTimeout(silence);
       console.log(`TradeWebsocket closed`, this.steamid);
       if (attempt !== this.w.attempt) return;
       if (openedAt && Date.now() - openedAt >= STABLE_CONNECTION) this.w.tries = 0;
@@ -125,11 +131,12 @@ export class TradeWebsocket extends EventEmitter {
     });
 
     this.w.ws.on('message', (e) => {
+      silence.refresh();
       try {
         let jMsg = JSON.parse(e);
         if (jMsg.name === 'pong') return;
         if (jMsg.name === 'send-trade') {
-          this.emit('send-trade', jMsg.data);
+          this.emit('send-trade', jMsg.data, this.createReply(ws, jMsg.messageId));
         }
         if (jMsg.name === 'cancelTrade') {
           this.emit('cancelTrade', jMsg.data);
@@ -144,6 +151,17 @@ export class TradeWebsocket extends EventEmitter {
         console.log(e);
       }
     });
+  }
+  private createReply(ws: WebSocket, messageId?: string): TradeReply {
+    const send = (data: object) => {
+      if (!messageId || ws.readyState !== this.readyStatesMap.OPEN) return false;
+      ws.send(JSON.stringify({ messageId, data }));
+      return true;
+    };
+    return {
+      sent: (tradeofferid) => send({ status: 200, value: { tradeofferid: String(tradeofferid) } }),
+      failed: (reason) => send({ status: 400, value: String(reason), error: true }),
+    };
   }
   private scheduleReconnect() {
     if (!this.steamid || !this.allowReconnect) return;

@@ -19,9 +19,7 @@ export class WebsiteWebsocket extends EventEmitter {
       transports: ['websocket'],
       path: '/socket.io/',
       autoConnect: true,
-      extraHeaders: {
-        authorization: this.apiKey,
-      },
+      extraHeaders: this.apiKey ? { authorization: this.apiKey } : {},
     });
 
     this.socket.on('connect', () => {
