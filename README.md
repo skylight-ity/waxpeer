@@ -24,6 +24,7 @@ $ npm install waxpeer
 
 ```typescript
 import { Waxpeer, TradeWebsocket, WebsiteWebsocket } from 'waxpeer';
+import type { TradeWebsocketCreateTradeData, UserOnlineChangePayload } from 'waxpeer'; //types of the socket events
 
 //API wrapper
 const WP = new Waxpeer(WAXPEER_API);
@@ -38,10 +39,11 @@ if (!tokenUpd?.success) //most likely you need to refresh access token and try a
 const TS = new TradeWebsocket(STEAM_API, STEAM_ID, TRADELINK, WAX_API, ACCESS_TOKEN); //auto connect after init. At least one of [STEAM_API, WAX_API, ACCESS_TOKEN] is required!
 // const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, WAX_API); //example with waxApi to be able sell from limited account BUT not Rust game
 // const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, null, ACCESS_TOKEN); //example with waxApi to be able sell from limited account BUT not Rust game
+// const TS = new TradeWebsocket(null, STEAM_ID, TRADELINK, WAX_API, async () => getFreshAccessToken()); //the function is called before every connection. Use it for long-running bots: a Steam access token lives about 24 hours, and the server disconnects a bot whose token has expired
 
 TS.disconnectWss(); //disconnect
 TS.connectWss(); //connect
-TS.on('user_change', ({can_p2p}: TradeWebsocketChangeUser) => { //new online change event
+TS.on('user_change', ({can_p2p}: UserOnlineChangePayload) => { //new online change event
   console.log(can_p2p); //example: true
 });
 TS.on('send-trade', (message: TradeWebsocketCreateTradeData) => {
@@ -420,7 +422,7 @@ TS.on('cancelTrade', (message: TradeWebsocketCancelTradeData) => {
 TS.on('accept_withdraw', (message: TradeWebsocketAcceptWithdrawData) => {
   console.log(message);
 });
-TS.on('user_change', ({ can_p2p }: TradeWebsocketChangeUser) => {
+TS.on('user_change', ({ can_p2p }: UserOnlineChangePayload) => {
   console.log(can_p2p); //example: true
 });
 ```

@@ -1,4 +1,6 @@
-interface WebsiteWebSocketEvents {
+import { EGameId } from './waxpeer';
+
+export interface WebsiteWebSocketEvents {
   handshake: HandshakeEventPayload;
   new: IInventoryEmit;
   removed: IInventoryEmit;
@@ -8,11 +10,11 @@ interface WebsiteWebSocketEvents {
   steamTrade: SteamTrade;
   inspect: any;
 }
-interface HandshakeEventPayload {
+export interface HandshakeEventPayload {
   id: string | null;
   message?: 'No authentication or session';
 }
-interface BaseNewEventPayload {
+export interface BaseNewEventPayload {
   game: string;
   classid?: number;
   steam_price?: number;
@@ -20,13 +22,14 @@ interface BaseNewEventPayload {
   price: number;
   name: string;
 }
-interface CSGOInventory {
+export interface CSGOInventory {
   game: 'csgo';
   float: number;
   sticker_names: string[];
   paint_index: number;
 }
-interface UserChangePayload {
+export type IInventoryEmit = BaseNewEventPayload & (CSGOInventory | { game: Exclude<string, 'csgo'> });
+export interface UserChangePayload {
   wallet?: number;
   kyc_status?: string;
   name?: string;
@@ -35,12 +38,12 @@ interface UserChangePayload {
   last_login?: string;
 }
 
-interface TradeWebsocketCreateTrade {
+export interface TradeWebsocketCreateTrade {
   name: 'send-trade';
   data: TradeWebsocketCreateTradeData;
 }
 
-interface TradeWebsocketCreateTradeData {
+export interface TradeWebsocketCreateTradeData {
   waxid: string;
   wax_id: string;
   json_tradeoffer: TradeWebsocketCreateTradeJsonTradeoffer;
@@ -52,56 +55,56 @@ interface TradeWebsocketCreateTradeData {
   send_until: string;
 }
 
-interface TradeWebsocketCreateTradeJsonTradeoffer {
+export interface TradeWebsocketCreateTradeJsonTradeoffer {
   newversion: boolean;
   version: number;
   me: TradeWebsocketCreateTradeSide;
   them: TradeWebsocketCreateTradeSide;
 }
 
-interface TradeWebsocketCreateTradeSide {
+export interface TradeWebsocketCreateTradeSide {
   assets: TradeWebsocketAsset[];
   currency: any[];
   ready: boolean;
 }
 
-interface TradeWebsocketAsset {
+export interface TradeWebsocketAsset {
   appid: number;
   contextid: string;
   amount: number;
   assetid: string;
 }
 
-interface TradeWebsocketCancelTrade {
+export interface TradeWebsocketCancelTrade {
   name: 'cancelTrade';
   data: TradeWebsocketCancelTradeData;
 }
 
-interface TradeWebsocketCancelTradeData {
+export interface TradeWebsocketCancelTradeData {
   trade_id: string;
   seller_steamid: string;
 }
 
-interface TradeWebsocketAcceptWithdraw {
+export interface TradeWebsocketAcceptWithdraw {
   name: string;
   data: TradeWebsocketAcceptWithdrawData;
 }
 
-interface TradeWebsocketAcceptWithdrawData {
+export interface TradeWebsocketAcceptWithdrawData {
   tradeid: string; //5525585555
   partner: string; //76561199059254XXX
 }
 
-interface TradeWebsocketChangeUser {
+export interface TradeWebsocketChangeUser {
   name: 'change_user';
   data: UserOnlineChangePayload;
 }
 
-interface UserOnlineChangePayload {
+export interface UserOnlineChangePayload {
   can_p2p: boolean;
 }
 
-enum WebsiteSocketSubEvents {
+export enum WebsiteSocketSubEvents {
   add_item = 'add_item', // deprecated
   remove = 'remove', // deprecated
   csgo = 'csgo',
@@ -111,7 +114,7 @@ enum WebsiteSocketSubEvents {
   update_item = 'update_item', // deprecated
 }
 
-enum WebsiteSocketEvents {
+export enum WebsiteSocketEvents {
   add_item = 'add_item',
   remove = 'remove',
   update_item = 'update_item',
@@ -120,7 +123,7 @@ enum WebsiteSocketEvents {
   change_user = 'change_user',
 }
 
-interface ItemChangeEvent {
+export interface ItemChangeEvent {
   name: string;
   market_name?: string;
   price: number;
@@ -133,12 +136,12 @@ interface ItemChangeEvent {
   game?: keyof typeof EGameId;
 }
 
-interface UpdateItemEvent {
+export interface UpdateItemEvent {
   price: number;
   item_id: string;
   name: string;
 }
-interface UpdatedItemEvent {
+export interface UpdatedItemEvent {
   id: number;
   costum_id: string;
   project_id: string;
@@ -163,7 +166,7 @@ interface UpdatedItemEvent {
   seller: UpdatedItemEventSeller;
 }
 
-interface UpdatedItemEventSeller {
+export interface UpdatedItemEventSeller {
   id: string;
   avatar: string;
   name: string;
@@ -175,26 +178,26 @@ interface UpdatedItemEventSeller {
   failed_trades: number;
 }
 
-interface UpdatedItemEventFor {
+export interface UpdatedItemEventFor {
   avatar: string;
   name: string;
   steam_level: number;
   steam_joined: number;
 }
 
-interface UpdatedItemEventUser {
+export interface UpdatedItemEventUser {
   id: string;
   avatar: string;
   name: string;
   can_p2p: boolean;
 }
 
-interface SteamTrade {
+export interface SteamTrade {
   type: string;
   data: Data;
 }
 
-interface Data {
+export interface Data {
   id: string;
   stage: number;
   costum_id: string;
@@ -211,7 +214,7 @@ interface Data {
   items: Item[];
 }
 
-interface For {
+export interface For {
   name: string;
   avatar: string;
   kyc_status: null;
@@ -219,7 +222,7 @@ interface For {
   steam_level: null;
 }
 
-interface Item {
+export interface Item {
   id: number;
   price: number;
   name: string;
@@ -233,32 +236,32 @@ interface Item {
   steam_prices?: SteamPrices;
 }
 
-interface InspectItem {
+export interface InspectItem {
   floatvalue: number;
   rarity_name: string;
   stickers?: Sticker[];
 }
 
-interface Sticker {
+export interface Sticker {
   name: string;
   slot: number;
   wear: number;
   sticker_price?: StickerPrice;
 }
 
-interface StickerPrice {
+export interface StickerPrice {
   average: number;
   img: string;
 }
 
-interface SteamPrices {
+export interface SteamPrices {
   rarity_color: string;
   game_id: number;
   collection: string;
   collection_icon: string;
 }
 
-interface Merchant {
+export interface Merchant {
   merchant: string;
   avatar: string;
   currency_value: number;
@@ -266,7 +269,7 @@ interface Merchant {
   successlink: string;
 }
 
-interface Seller {
+export interface Seller {
   id: string;
   name: string;
   avatar: string;
@@ -278,7 +281,7 @@ interface Seller {
   failed_trades: number;
 }
 
-interface User {
+export interface User {
   id: string;
   name: string;
   avatar: string;

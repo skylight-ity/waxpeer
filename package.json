@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "tsc-watch --onSuccess \"node ./dist/test.js\"",
     "build": "tsc",
+    "test": "tsc && node --test test/tradeSocket.test.js",
     "push": "tsc && npm publish --access public"
   },
   "repository": {
