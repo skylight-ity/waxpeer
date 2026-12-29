@@ -24,6 +24,7 @@ $ npm install waxpeer
 
 ```typescript
 import { Waxpeer, TradeWebsocket, WebsiteWebsocket } from 'waxpeer';
+import type { TradeWebsocketCreateTradeData, UserOnlineChangePayload } from 'waxpeer'; //types of the socket events
 
 //API wrapper
 const WP = new Waxpeer(WAXPEER_API);
@@ -42,7 +43,7 @@ const TS = new TradeWebsocket(STEAM_API, STEAM_ID, TRADELINK, WAX_API, ACCESS_TO
 
 TS.disconnectWss(); //disconnect
 TS.connectWss(); //connect
-TS.on('user_change', ({can_p2p}: TradeWebsocketChangeUser) => { //new online change event
+TS.on('user_change', ({can_p2p}: UserOnlineChangePayload) => { //new online change event
   console.log(can_p2p); //example: true
 });
 TS.on('send-trade', (message: TradeWebsocketCreateTradeData) => {
@@ -421,7 +422,7 @@ TS.on('cancelTrade', (message: TradeWebsocketCancelTradeData) => {
 TS.on('accept_withdraw', (message: TradeWebsocketAcceptWithdrawData) => {
   console.log(message);
 });
-TS.on('user_change', ({ can_p2p }: TradeWebsocketChangeUser) => {
+TS.on('user_change', ({ can_p2p }: UserOnlineChangePayload) => {
   console.log(can_p2p); //example: true
 });
 ```
