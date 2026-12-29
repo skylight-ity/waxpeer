@@ -5,6 +5,7 @@ export { Waxpeer, TradeWebsocket, WebsiteWebsocket };
 export type {
   IInventoryEmit,
   SteamTrade,
+  TradeReply,
   TradeWebsocketAcceptWithdrawData,
   TradeWebsocketCancelTradeData,
   TradeWebsocketCreateTradeData,

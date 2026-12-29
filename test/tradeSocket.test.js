@@ -131,3 +131,66 @@ test('connectWss replaces the open connection with exactly one', async () => {
   assert.equal(server.clients.size, 1);
   assert.equal(client.socketOpen(), true);
 });
+
+const answer = async (listener) => {
+  connect('STEAM');
+  const { socket } = await nextAuth();
+  client.on('send-trade', listener);
+  socket.send(JSON.stringify({ messageId: 'job-1', name: 'send-trade', data: { waxid: 'sale-1' } }));
+  return JSON.parse((await once(socket, 'message'))[0]);
+};
+
+test('answers a job with the offer id', async () => {
+  const frame = await answer((job, reply) => assert.equal(reply.sent(`offer for ${job.waxid}`), true));
+  assert.deepEqual(frame, { messageId: 'job-1', data: { status: 200, value: { tradeofferid: 'offer for sale-1' } } });
+});
+
+test('answers a job with the reason of a failure', async () => {
+  const frame = await answer((job, reply) => assert.equal(reply.failed('Steam said no (26)'), true));
+  assert.deepEqual(frame, { messageId: 'job-1', data: { status: 400, value: 'Steam said no (26)', error: true } });
+});
+
+test('an answer after the connection is gone returns false', async () => {
+  connect('STEAM');
+  const { socket } = await nextAuth();
+  const job = once(client, 'send-trade');
+  socket.send(JSON.stringify({ messageId: 'job-1', name: 'send-trade', data: {} }));
+  const [, reply] = await job;
+  const reconnected = nextAuth();
+  socket.terminate();
+  const next = await reconnected;
+  let frames = 0;
+  next.socket.on('message', () => frames++);
+  assert.equal(reply.sent('1'), false);
+  await quiet(200);
+  assert.equal(frames, 0);
+});
+
+const shortSilence = () => {
+  const real = setTimeout;
+  mock.method(globalThis, 'setTimeout', (fn, ms, ...rest) => {
+    const silence = fn.toString().includes('terminate');
+    if (silence) assert.equal(ms, 60_000);
+    return real(fn, silence ? 400 : ms, ...rest);
+  });
+};
+
+test('reconnects when the server goes silent without a close', async () => {
+  shortSilence();
+  connect('STEAM');
+  const { socket } = await nextAuth();
+  socket._socket.pause();
+  await nextAuth();
+  assert.equal(connections.length, 2);
+});
+
+test('keeps a connection that receives pings', async () => {
+  shortSilence();
+  connect('STEAM');
+  const { socket } = await nextAuth();
+  const pings = setInterval(() => socket.send(JSON.stringify({ name: 'ping', data: { msg: '1' } })), 100);
+  await quiet(1500);
+  clearInterval(pings);
+  assert.equal(connections.length, 1);
+  assert.equal(client.socketOpen(), true);
+});

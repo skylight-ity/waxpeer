@@ -751,3 +751,95 @@ export interface WaxpeerResponse {
   error_message?: string;
   [key: string]: any;
 }
+
+export type SubAccountsTarget = { steam_ids: string[] } | { all: true };
+
+type LinkState = 'active' | 'suspended';
+type LinkSuspendedBy = 'key_changed' | 'ban' | 'kyc' | 'main_disabled';
+
+export interface ISubAccount {
+  steam_id: string | null;
+  state: LinkState;
+  suspended_by: LinkSuspendedBy | null;
+  created_at: string;
+  confirmed_at: string;
+  /** 1000 = $1. Null after the bot changed its API key. */
+  wallet: number | null;
+  total_hold_amount: number | null;
+  can_p2p: boolean | null;
+  auto_collect: boolean;
+  keep_balance: number;
+  collect_requested: boolean;
+  collect_refused:
+    | 'below_minimum'
+    | 'on_hold'
+    | 'suspended'
+    | 'main_stopped'
+    | 'hold_withdraw'
+    | 'restricted'
+    | 'try_again'
+    | null;
+  last_collect: { amount: number; collected_at: string } | null;
+}
+
+export interface ISubAccounts {
+  success: boolean;
+  msg?: string;
+  status: 'enabled' | 'collect_stopped' | 'disabled' | null;
+  accounts: ISubAccount[];
+  next: string | null;
+}
+
+export interface ILinkSubAccounts {
+  success: boolean;
+  msg?: string;
+  accounts: {
+    steam_id: string;
+    success: boolean;
+    state?: 'active';
+    is_new?: boolean;
+    code?:
+      | 'wrong_credentials'
+      | 'ip_not_whitelisted'
+      | 'restricted'
+      | 'linked_to_another'
+      | 'is_main_account'
+      | 'own_account'
+      | 'not_enabled'
+      | 'try_again';
+    msg?: string;
+  }[];
+}
+
+export interface IUpdateSubAccounts {
+  success: boolean;
+  msg?: string;
+  updated: string[];
+  not_linked: string[];
+}
+
+export interface IUnlinkSubAccounts {
+  success: boolean;
+  msg?: string;
+  unlinked: string[];
+  not_linked: string[];
+}
+
+export interface ICollectSubAccounts {
+  success: boolean;
+  msg?: string;
+  accepted: string[];
+  not_linked: string[];
+}
+
+export interface IMainAccount {
+  success: boolean;
+  msg?: string;
+  main_account: {
+    steam_id: string | null;
+    state: LinkState;
+    suspended_by: LinkSuspendedBy | null;
+    created_at: string;
+    confirmed_at: string;
+  } | null;
+}

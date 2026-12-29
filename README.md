@@ -24,7 +24,7 @@ $ npm install waxpeer
 
 ```typescript
 import { Waxpeer, TradeWebsocket, WebsiteWebsocket } from 'waxpeer';
-import type { TradeWebsocketCreateTradeData, UserOnlineChangePayload } from 'waxpeer'; //types of the socket events
+import type { TradeReply, TradeWebsocketCreateTradeData, UserOnlineChangePayload } from 'waxpeer'; //types of the socket events
 
 //API wrapper
 const WP = new Waxpeer(WAXPEER_API);
@@ -46,12 +46,31 @@ TS.connectWss(); //connect
 TS.on('user_change', ({can_p2p}: UserOnlineChangePayload) => { //new online change event
   console.log(can_p2p); //example: true
 });
-TS.on('send-trade', (message: TradeWebsocketCreateTradeData) => {
-  console.log(message);
-  //you create a trade in steam and have a tradeid from Steam response
-  const callback = await WP.steamTrade(tradeid, message.waxid);
-  if(!callback?.success) //if the response is not successful (success is false) you need to update your Steam access token and cancel the trade (if it was created) without performing mobile confirmation.
-  //if the answer is successful, you can do mobile confirmation
+const offers = new Map<string, string | null>(); //waxid -> Steam offer id. Keep it in a file or a database, so that a restart does not lose it
+TS.on('send-trade', async (message: TradeWebsocketCreateTradeData, reply: TradeReply) => {
+  //the same job can come again: never create a second Steam offer for one waxid
+  if (offers.has(message.waxid)) {
+    const known = offers.get(message.waxid);
+    if (known) reply.sent(known);
+    return;
+  }
+  offers.set(message.waxid, null);
+  let tradeid: string;
+  try {
+    tradeid = await createSteamOffer(message); //your code: create the offer in Steam and return its id
+  } catch (e) {
+    //Steam refused, so there is no offer: tell us why. After a timeout the offer may exist, so do not call it then
+    if (isSteamRefusal(e)) {
+      offers.delete(message.waxid);
+      reply.failed(e.message);
+    }
+    return;
+  }
+  offers.set(message.waxid, tradeid);
+  reply.sent(tradeid); //answer within a few seconds
+  const callback = await WP.steamTrade(tradeid, message.waxid).catch(() => null);
+  if (!callback?.success) return; //update your Steam access token and cancel the offer, without mobile confirmation
+  //now you can do the mobile confirmation
 });
 
 //Website websocket
@@ -383,6 +402,22 @@ await WP.forceCheckTrade(id);
 await WP.transferMoney('7656119XXXXXXXXXX', 1000, 'transfer-1001'); // retry with the same key returns the first result
 ```
 
+### Main account and bots
+
+Link your bots to one main account and move their money to it. The main account is enabled on request, and its API key must work only from your trusted IP addresses. Until then these methods throw `Request failed with status code 403`.
+
+```typescript
+//with the API key of the main account
+await WP.linkSubAccounts([{ steam_id: '7656119XXXXXXXXXX', api_key: BOT_WAXPEER_API }]); // up to 100 bots, check `success` of each one
+await WP.getSubAccounts({ limit: 100 }); // send `next` as `after` to get the next page
+await WP.updateSubAccounts({ all: true }, { auto_collect: true, keep_balance: 5000 }); // leave $5 on every bot
+await WP.collectSubAccounts({ steam_ids: ['7656119XXXXXXXXXX'] }); // collect now
+await WP.unlinkSubAccounts(['7656119XXXXXXXXXX']);
+//with the API key of a bot
+await WP.getMainAccount();
+await WP.leaveMainAccount();
+```
+
 ### Steam top-up and Tron payments
 
 ```typescript
@@ -413,8 +448,9 @@ Merchant v2 methods answer with `status` and `error_message` instead of `success
 ### Trade websocket events that you need to implement
 
 ```typescript
-TS.on('send-trade', (message: TradeWebsocketCreateTradeData) => {
+TS.on('send-trade', (message: TradeWebsocketCreateTradeData, reply: TradeReply) => {
   console.log(message);
+  //reply.sent(tradeid) when the Steam offer is created, reply.failed('text from Steam') when Steam refused it
 });
 TS.on('cancelTrade', (message: TradeWebsocketCancelTradeData) => {
   console.log(message);

@@ -17,13 +17,16 @@ import {
   IBuyOrders,
   ICheckTradeLink,
   ICheckWssUser,
+  ICollectSubAccounts,
   ICreateBuyOrder,
   IEditBuyOrder,
   IEditItemsReq,
   IGetItemsList,
   IGetSteamItems,
   IHistory,
+  ILinkSubAccounts,
   IListedItem,
+  IMainAccount,
   IMassInfo,
   IMerchantDepositsHistory,
   IMerchantInventory,
@@ -40,9 +43,13 @@ import {
   IRemoveBuyOrder,
   IResponseEdit,
   ISetMyKeys,
+  ISubAccounts,
+  IUnlinkSubAccounts,
+  IUpdateSubAccounts,
   IUser,
   ListItems,
   ListedItem,
+  SubAccountsTarget,
   TradesStatus,
   WaxpeerResponse,
 } from './types/waxpeer';
@@ -51,6 +58,8 @@ const RateLimiter = require('limiter').RateLimiter;
 function idempotencyHeaders(key?: string): Record<string, string> {
   return key ? { 'Idempotency-Key': key } : {};
 }
+
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export class Waxpeer {
   private api: string;
@@ -1754,8 +1763,76 @@ export class Waxpeer {
     return this.request('GET', 'v1/steam-topup/fee');
   }
 
+  /**
+   * Bots linked to your main account, the oldest link first - `GET /v1/sub-accounts`
+   *
+   * Call it with the API key of the main account.
+   *
+   * @param params.limit Bots per page, 1 to 1000 (100 by default)
+   * @param params.after `next` of the previous page
+   */
+  public getSubAccounts(params: { limit?: number; after?: string } = {}): Promise<ISubAccounts> {
+    return this.request('GET', 'v1/sub-accounts', params);
+  }
+
+  /**
+   * Link up to 100 bots to your main account - `POST /v1/sub-accounts`
+   *
+   * Each bot is checked on its own, so look at `success` of every item in `accounts`.
+   * Throws on HTTP 403 when your account is not a main account or when its API key works from any IP address.
+   */
+  public linkSubAccounts(accounts: { steam_id: string; api_key: string }[]): Promise<ILinkSubAccounts> {
+    return this.request('POST', 'v1/sub-accounts', {}, { accounts });
+  }
+
+  /**
+   * Set up auto-collect for the listed bots or for all of them - `PATCH /v1/sub-accounts`
+   *
+   * @param settings.keep_balance Money to leave on the bot in 1/1000 USD (1000 = $1)
+   */
+  public updateSubAccounts(
+    bots: SubAccountsTarget,
+    settings: { auto_collect?: boolean; keep_balance?: number },
+  ): Promise<IUpdateSubAccounts> {
+    return this.request('PATCH', 'v1/sub-accounts', {}, { ...bots, ...settings });
+  }
+
+  /**
+   * Unlink up to 100 bots from your main account - `DELETE /v1/sub-accounts`
+   */
+  public unlinkSubAccounts(steam_ids: string[]): Promise<IUnlinkSubAccounts> {
+    return this.request('DELETE', 'v1/sub-accounts', {}, { steam_ids });
+  }
+
+  /**
+   * Move the money of the listed bots or of all of them to your main account now - `POST /v1/sub-accounts/collect`
+   *
+   * The money moves within about a minute. `getSubAccounts` shows the result.
+   */
+  public collectSubAccounts(bots: SubAccountsTarget): Promise<ICollectSubAccounts> {
+    return this.request('POST', 'v1/sub-accounts/collect', {}, bots);
+  }
+
+  /**
+   * The main account this bot is linked to, or null - `GET /v1/main-account`
+   *
+   * Call it with the API key of the bot.
+   */
+  public getMainAccount(): Promise<IMainAccount> {
+    return this.request('GET', 'v1/main-account');
+  }
+
+  /**
+   * Leave the main account - `DELETE /v1/main-account`
+   *
+   * Call it with the API key of the bot.
+   */
+  public leaveMainAccount(): Promise<WaxpeerResponse> {
+    return this.request('DELETE', 'v1/main-account');
+  }
+
   private request(
-    method: 'GET' | 'POST',
+    method: HttpMethod,
     path: string,
     query: Record<string, unknown> = {},
     body?: unknown,
@@ -1780,7 +1857,7 @@ export class Waxpeer {
   }
 
   private async send(config: {
-    method: 'GET' | 'POST';
+    method: HttpMethod;
     url: string;
     data?: unknown;
     headers?: Record<string, string>;

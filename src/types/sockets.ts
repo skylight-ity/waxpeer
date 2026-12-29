@@ -80,6 +80,22 @@ export interface TradeWebsocketCancelTrade {
   data: TradeWebsocketCancelTradeData;
 }
 
+/**
+ * Answers a `send-trade` job. Second argument of the `send-trade` listener.
+ *
+ * Both methods return false when the connection that brought the job is already closed.
+ */
+export interface TradeReply {
+  /** The Steam offer is created. */
+  sent(tradeofferid: string | number): boolean;
+  /**
+   * The Steam offer is NOT created. Pass the error text from Steam as it is.
+   *
+   * Do not call it when the result is unknown, for example after a timeout: Steam may have created the offer.
+   */
+  failed(reason: string): boolean;
+}
+
 export interface TradeWebsocketCancelTradeData {
   trade_id: string;
   seller_steamid: string;
